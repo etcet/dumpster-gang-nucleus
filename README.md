@@ -27,6 +27,21 @@ EOS-Reimagined is an **alpha**: expect rough edges.
 
 Your normal Steam saves are not touched: each Nucleus player has its own profile and save folder.
 
+## Why these emulators
+
+Nucleus comes with its own Steam and Epic emulators, but neither works with this game, so the handler ships
+newer ones:
+
+- **Steam:** Nucleus' built-in Goldberg is too old for the game's Steam library (Steamworks 1.64), and the game
+  crashes at startup. gbe_fork is the maintained successor of Goldberg.
+- **Epic:** multiplayer runs on Epic Online Services, even in the Steam version. Hosting a game needs an Epic
+  sign-in, and Epic's real servers refuse emulated Steam accounts. Nucleus' bundled Epic emulator (Nemirtingas,
+  2022) doesn't start the game's online features, so the game falls back to offline. EOS-Reimagined provides a
+  local Epic service that the windows share.
+
+Both are built from source here, so every shipped DLL can be traced to its exact source commit (see
+`BUILD-INFO.txt`). `AGENTS.md` lists everything that was tried, under "Dead ends".
+
 ## Build from source
 
 Needs Windows, Git, Visual Studio 2022 (or Build Tools) with "Desktop development with C++", and PowerShell.
