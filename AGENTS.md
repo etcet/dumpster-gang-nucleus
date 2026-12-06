@@ -36,6 +36,7 @@ Workflow: edit `handler/`, run `tools/build.ps1 -SkipEosr`, then `dev/test-handl
 - **Controllers:** two DS4s through DS4Windows (Xbox 360 emulation) with HidHide hiding the real pads. In the game's Nucleus options, turn on "Assign Gamepads By Index".
 - **Audio:** use Nucleus's per-player audio routing to give each player a separate output device.
 - **Tools:** Git, GitHub CLI (`gh`), Visual Studio 2022 Community with the C++ workload (its CMake is used; none on PATH). No real Python (only the Store stub), so EOSR's two Python tests are skipped.
+  - EOSR's tests open sockets, so Windows Firewall asks about each test exe on a fresh build. Cancel is fine: the tests only talk to each other on this PC. The user doesn't want firewall rules for them; earlier ones were removed.
 
 ## What Game.Play does, in order
 
