@@ -1,0 +1,3 @@
+[submodule "external/eos-reimagined"]
+	path = external/eos-reimagined
+	url = https://github.com/anishgoyal1108/EOS-Reimagined.git

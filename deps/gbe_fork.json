@@ -1,0 +1,8 @@
+{
+  "comment": "Prebuilt gbe_fork Steam emulator used by the handler. tools/fetch-gbe.ps1 downloads the archive and checks both hashes. To update: change release/url, set both hashes to the new values, vet the DLL (VirusTotal), and retest in game.",
+  "release": "release-2026_09_27",
+  "url": "https://github.com/Detanup01/gbe_fork/releases/download/release-2026_09_27/emu-win-release-vs22.7z",
+  "sha256": "300186c34f49a9ea75b33ce2af299267cc1dad0225cf45e81a229578d4e11c85",
+  "dll_path": "release/regular/x64/steam_api64.dll",
+  "dll_sha256": "70d9826a402d3a78b0c07e9f7ea7c6832468a1113013f31ea570fccaa5445ea9"
+}
