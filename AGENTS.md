@@ -38,7 +38,7 @@ Workflow: edit `handler/`, run `tools/build.ps1 -HandlerOnly`, then `dev/test-ha
   - Real exe: `RaccoonGame\Binaries\Win64\RaccoonGame-Win64-Shipping.exe`. The root `RaccoonGame.exe` only launches it.
   - Steam library: `Engine\Binaries\ThirdParty\Steamworks\Steamv164\Win64\steam_api64.dll` (Steamworks 1.64).
   - Epic library: `Engine\Binaries\Win64\EOSSDK-Win64-Shipping.dll`. It is delay-loaded, and the game imports 300 functions from it.
-- **Nucleus Co-op:** `D:\nucleus` (NucleusCoop.exe 2.3.0.0, Jint 2.11.58).
+- **Nucleus Co-op:** `D:\nucleus` (Nucleus Co-op 2.4.2 per its UI and readme; the exe's file version still says 2.3.0.0. Jint 2.11.58).
   - Instances live in `D:\nucleus\content\DumpsterGang\Instance{n}` and are deleted after each session.
   - Each player's profile folder is `%USERPROFILE%\NucleusCoop\Player{n}`.
   - Nucleus's own log: `D:\nucleus\debug-log.txt`. The handler's own logs: `D:\nucleus\handlers\Dumpster Gang\handler-playerN.log`, `junction-playerN.log`.
@@ -98,8 +98,8 @@ The real game files are never modified. Both DLLs are listed in `FileSymlinkExcl
 
 ## Dead ends (don't retry without a new reason)
 
-- **Nucleus's built-in Goldberg** (`Game.UseGoldberg`): it lacks `SteamInternal_SteamAPI_Init` and `SteamInternal_GameServer_Init_V2`, so the game crashes with 0xC06D007F.
-- **Nucleus's bundled Nemirtingas Epic emulator** (v0.12.0, 2022):
+- **Nucleus's built-in Goldberg** (`Game.UseGoldberg`): it lacks `SteamInternal_SteamAPI_Init` and `SteamInternal_GameServer_Init_V2`, so the game crashes with 0xC06D007F. Still true in Nucleus 2.4.2: its `utilsGoldbergEmu` DLLs (2025, from its Goldberg updater) export neither function.
+- **Nucleus's bundled Nemirtingas Epic emulator** (v0.12.0, 2022; still the bundled build in Nucleus 2.4.2, whose release notes never mention it):
   - Without a config it crashes inside the emulator (0xC0000409).
   - With a config the game starts, but Epic's online system fails and the game falls back to `oss=NULL`.
 - **Real Epic servers** reject gbe's Steam tickets (`EOS_Connect_ExternalTokenValidationFailed`).
