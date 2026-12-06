@@ -38,8 +38,10 @@ newer ones:
   crashes at startup. gbe_fork is the maintained successor of Goldberg.
 - **Epic:** multiplayer runs on Epic Online Services, even in the Steam version. Hosting a game needs an Epic
   sign-in, and Epic's real servers refuse emulated Steam accounts. Nucleus' bundled Epic emulator (Nemirtingas,
-  2022) doesn't start the game's online features, so the game falls back to offline. EOS-Reimagined provides a
-  local Epic service that the windows share.
+  2022) implements the Epic SDK up to version 1.15, but the game uses 1.19 and needs 13 functions Nemirtingas
+  doesn't have. With it, the game's online features never start and it falls back to offline. EOS-Reimagined
+  targets the game's SDK version (1.19), provides every Epic function the game uses, and runs a local Epic
+  service that the windows share.
 
 Both are built from source here, so every shipped DLL can be traced to its exact source commit (see
 `BUILD-INFO.txt`). `AGENTS.md` lists everything that was tried, under "Dead ends".
