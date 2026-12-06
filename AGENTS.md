@@ -1,7 +1,7 @@
 # Dumpster Gang: Nucleus Co-op handler
 
 Notes for agents working on this handler. Status (2026-12-05): **working** with the release DLLs of both
-emulators. Two players on one PC with two DS4s. The user reported that play "seems to work well". Online host
+emulators. The MSVC-built EOSR from the submodule passed an in-game sign-in, host and session-search test, but a full Nucleus host-and-join with it is not done yet. Two players on one PC with two DS4s. The user reported that play "seems to work well". Online host
 and join, menus, PlayStation button prompts and per-player audio were each checked.
 
 ## Repo layout
@@ -93,6 +93,12 @@ The real game files are never modified. Both DLLs are listed in `FileSymlinkExcl
   - With a config the game starts, but Epic's online system fails and the game falls back to `oss=NULL`.
 - **Real Epic servers** reject gbe's Steam tickets (`EOS_Connect_ExternalTokenValidationFailed`).
 - **Steam-only `Engine.ini`** (`DefaultPlatformService=Steam`): Steam works (`oss=STEAM`), but hosting aborts with "Not connected to online services".
+- **Real Steam without gbe_fork** (tested 2026-12-05, both windows on the user's real Steam account, source-built EOS-Reimagined):
+  - Both windows start, EOS sign-in succeeds with the real Steam ticket (EOSR ignores the ticket's contents), and hosting works.
+  - Friends Playing Now stays empty: it lists Steam friends' lobbies, and one account can't see its own.
+  - Invite Code finds the host's session through EOS, but the join fails at once (`EOS JoinSession result=UnknownError`). The game starts its session as soon as it creates it, with join-in-progress off (`jip=0`), and EOSR's `join_session` refuses to join a session that has started unless join-in-progress is on.
+  - Revisit if EOSR changes that check, e.g. if real EOS turns out to allow it. Then a "Real Steam" option could drop gbe_fork.
+  - Caution: real-Steam test copies write to the user's real `SaveGames\<SteamID>` folder, and Steam Cloud uploads it. That test added `FurnitureData_i.sav` and `LobbyItems_i.sav` (left in place, already synced).
 
 ## Changing EOS-Reimagined
 
