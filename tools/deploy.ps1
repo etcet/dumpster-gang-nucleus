@@ -11,5 +11,6 @@ if (-not (Test-Path $handlers)) { throw "Nucleus handlers folder not found: $han
 
 Copy-Item "$stage\$name.js" "$handlers\$name.js" -Force
 robocopy "$stage\$name" "$handlers\$name" /MIR /XF *.log /NJH /NJS /NDL /NP | Out-Host
-if ($LASTEXITCODE -ge 8) { throw "robocopy failed ($LASTEXITCODE)" }
+if ($LASTEXITCODE -ge 8) { throw "robocopy failed ($LASTEXITCODE)" }   # 0-7 mean success
 Write-Host "Deployed to $handlers. Nucleus picks up the new handler file the next time it starts a game."
+exit 0
