@@ -14,15 +14,15 @@ EOS-Reimagined is an **alpha**: expect rough edges.
 2. Extract it into Nucleus' `handlers` folder, so that `handlers\Dumpster Gang.js` and `handlers\Dumpster Gang\` exist.
 3. In Nucleus, add the game (Auto-Search, or Add Game and pick `RaccoonGame-Win64-Shipping.exe` from
    `Dumpster Gang\RaccoonGame\Binaries\Win64`).
-4. In the game's Nucleus options, turn on "Assign Gamepads By Index". Pick the button prompts you want.
+4. In the game's Nucleus options, turn on "Assign Gamepads By Index".
 
 ## Play
 
 - Assign one controller per player, choose a layout, and press Play.
 - Player 1: Start Game > Play With Friends > Host.
 - Player 2: Start Game > Play With Friends > Join, then pick player 1 under Friends Playing Now.
-- DualShock/DualSense pads: use DS4Windows (Xbox 360 emulation) with HidHide hiding the real pads, and set
-  "Button prompts" to PlayStation.
+- DualShock/DualSense pads: use DS4Windows (Xbox 360 emulation) with HidHide hiding the real pads. While
+  DS4Windows runs, the game shows PlayStation button prompts.
 - Separate audio per player: use Nucleus' per-player audio device setting.
 
 Your normal Steam saves are not touched: each Nucleus player has its own profile and save folder.
@@ -32,21 +32,22 @@ Your normal Steam saves are not touched: each Nucleus player has its own profile
 Needs Windows, Git, Visual Studio 2022 (or Build Tools) with "Desktop development with C++", and PowerShell.
 
 ```powershell
-git clone --recurse-submodules <this repo>
+git clone <this repo>
 cd dumpster-gang-nucleus
-.\tools\build.ps1      # builds EOS-Reimagined, runs its tests, fetches gbe_fork, stages build\stage
+.\tools\build.ps1      # fetches the submodules it needs, builds both emulators, stages build\stage
 .\tools\deploy.ps1     # copies the build into D:\nucleus\handlers (-NucleusDir to change)
 .\tools\package.ps1    # zips it into dist\ for a release
 ```
 
-Antivirus software often quarantines gbe_fork's release archive. If the download is blocked, get
-`release/regular/x64/steam_api64.dll` from the archive pinned in `deps/gbe_fork.json` and run
-`.\tools\build.ps1 -GbeFrom <path to steam_api64.dll>`. Only a DLL matching the pinned SHA-256 is accepted.
+Both emulators are git submodules under `external\`, built from source. `build.ps1` fetches only the submodules
+it needs, so clone without `--recurse-submodules`. The first build also compiles gbe_fork's third-party
+libraries and takes a while; later builds reuse them. `.\tools\build.ps1 -HandlerOnly` rebuilds just the handler.
 
 `AGENTS.md` has the technical notes: how the handler works, the game's quirks, and how to test.
 
 ## License
 
 The handler and scripts are GPL-3.0 (`LICENSE`). EOS-Reimagined is GPL-3.0 and gbe_fork is LGPL-3.0; their
-licenses ship in the handler folder, and `BUILD-INFO.txt` there names the exact source of each DLL.
+licenses (and gbe_fork's `CREDITS.md` with the licenses of the libraries it includes) ship in the handler
+folder, and `BUILD-INFO.txt` there names the exact source commit of each DLL.
 Not affiliated with the game's developers, Valve or Epic Games.

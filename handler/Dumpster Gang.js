@@ -9,8 +9,8 @@
 // imports, so the game crashed at start with 0xC06D007F. Instead Game.Play copies gbe_fork's
 // steam_api64.dll from this handler's folder ("handlers\Dumpster Gang\steam_api64.dll") and writes
 // gbe_fork's steam_settings for each player.
-//   Source: github.com/Detanup01/gbe_fork (LGPL-3.0), prebuilt release; the version and checksums are
-//   pinned in the source repo's deps/gbe_fork.json.
+//   Source: github.com/Detanup01/gbe_fork (LGPL-3.0), built from source: the source repo has it as the
+//   external/gbe_fork git submodule; BUILD-INFO.txt names the exact commit.
 //
 // EPIC (EOS) EMULATOR: the game's multiplayer needs an Epic Online Services sign-in, which real Epic
 // servers refuse for an emulated Steam account. Game.Play copies EOS-Reimagined's
@@ -43,24 +43,19 @@ Game.MaxPlayersOneMonitor = 4;
 Game.SymlinkGame = true;
 Game.SymlinkExe = false;
 Game.HandlerInterval = 100;
-Game.PauseBetweenStarts = 15;
+Game.PauseBetweenStarts = 5; // seconds. EOS-Reimagined locks its profile slot, so copies starting close together get separate profiles.
 Game.ForceFinishOnPlay = true;
 Game.SupportsPositioning = true;
 Game.SupportsKeyboard = false;
 Game.DPIHandling = true;
 
+// Shown in Nucleus' narrow "Handler Notes" panel, so it stays short: just how to get into one game.
 Game.Description =
-  "Start *<DS4Windows|216,222,18>* and connect both DS4s BEFORE launching (keep HidHide hiding the real DS4s, " +
-  "otherwise one pad drives both windows). Assign the two virtual Xbox controllers. " +
-  "In game: player 1 picks Start Game > Play With Friends > Host. Player 2 picks Start Game > " +
-  "Play With Friends > Join and joins player 1 from Friends Playing Now. Online play uses the " +
-  "EOS-Reimagined alpha emulator, so expect rough edges.";
+  "*<Player 1|98,226,76>*\nStart Game > Play With Friends > Host\n\n" +
+  "*<Everyone else|98,226,76>*\nStart Game > Play With Friends > Join > Friends Playing Now";
 
-// ---------- Options shown in Nucleus ----------
-// The game picks button prompts from the pad it detects ("Automatic"); DS4Windows makes DS4s look like
-// Xbox pads, so choose "PlayStation" for DS4s.
-Game.AddOption("Button prompts", "Which controller's button icons the game shows.", "ButtonPrompts",
-  ["Automatic", "PlayStation", "Xbox"]);
+// No Game.AddOption: any option adds a second setup page in Nucleus. Button prompts are picked
+// automatically in Game.Play instead (PlayStation while DS4Windows runs, otherwise the game's own choice).
 
 // ---------- Steam emulation (gbe_fork, set up in Game.Play) ----------
 Game.UseGoldberg = false;
@@ -98,6 +93,13 @@ Game.ProtoInput.InjectRuntime_EasyHookMethod = true;
 Game.ProtoInput.InjectRuntime_EasyHookStealthMethod = false;
 Game.ProtoInput.FocusHooks = true;
 Game.ProtoInput.BlockedMessages = [0x0008]; // WM_KILLFOCUS
+// In gameplay each window keeps clipping and re-centring the mouse (fake focus makes every window think it is
+// in front), so the real cursor got stuck mid-screen and jiggled, and the game could switch to keyboard prompts.
+// These hooks make the games move and clip ProtoInput's invisible fake cursor instead of the real one.
+Game.ProtoInput.SetCursorPosHook = true;
+Game.ProtoInput.GetCursorPosHook = true;
+Game.ProtoInput.ClipCursorHook = true;
+Game.ProtoInput.ClipCursorHookCreatesFakeClip = true;
 Game.ProtoInput.XinputHook = true;
 Game.ProtoInput.UseOpenXinput = true;
 Game.ProtoInput.UseDinputRedirection = false;
@@ -124,13 +126,33 @@ Game.Play = function () {
     new Nucleus.IniSaveInfo(sec, "LastUserConfirmedResolutionSizeY", "" + Context.Height)
   ]);
 
+  // Progress goes to "handlers\Dumpster Gang\handler-playerN.log" (Context.Log does not reach debug-log.txt).
+  var dgLogPath = Game.Folder + "\\handler-player" + (Context.PlayerID + 1) + ".log";
+  System.IO.File.WriteAllText(dgLogPath, "");
+  var dgLog = function (msg) { System.IO.File.AppendAllText(dgLogPath, new Date().toISOString() + " " + msg + "\r\n"); };
+  var cmdExe = System.Environment.GetEnvironmentVariable("ComSpec");
+
+  // --- Button prompts: PlayStation if DS4Windows is running ---
+  // DS4Windows presents DS4/DualSense pads as Xbox 360 pads, so the game's own detection would show Xbox
+  // prompts. Handlers can't list processes (no System.Diagnostics), so run tasklist through cmd (Context.StartProcess
+  // does not wait). cmd writes to a .tmp file and renames it when done, so the handler only ever reads a closed
+  // file (Jint can't catch the .NET error a still-open file would raise). Waits up to 5 s; if the check fails,
+  // the game decides.
+  var taskLog = Game.Folder + "\\tasklist-player" + (Context.PlayerID + 1) + ".log";
+  if (System.IO.File.Exists(taskLog)) { System.IO.File.Delete(taskLog); }
+  Context.StartProcess(cmdExe, '/c tasklist /NH /FI "IMAGENAME eq DS4Windows.exe" > "' + taskLog + '.tmp" 2>&1' +
+    ' & move /y "' + taskLog + '.tmp" "' + taskLog + '" > nul', false);
+  for (var t = 0; t < 50 && !System.IO.File.Exists(taskLog); t++) { System.Threading.Thread.Sleep(100); }
+  var checked = System.IO.File.Exists(taskLog);
+  var ds4Windows = checked && ("" + System.IO.File.ReadAllText(taskLog)).toLowerCase().indexOf("ds4windows.exe") >= 0;
+  dgLog("DS4Windows check finished: " + checked + " | DS4Windows running: " + ds4Windows);
+
   // --- Engine.ini: menu scaling and button prompts ---
   // The game reads this user Engine.ini at start and then deletes it, so it is written before every launch.
   // ScaleToFit sizes the menus to fit the whole window; the default rule crops the left and right menu
   // options in tall windows (side-by-side layout). dg.Glyphs.BrandOverride: 1 = PlayStation, 0 = Xbox,
   // -1 = automatic (the game's own detection).
-  var prompts = (Context.Options && Context.Options["ButtonPrompts"]) ? "" + Context.Options["ButtonPrompts"] : "Automatic";
-  var brand = (prompts == "PlayStation") ? "1" : (prompts == "Xbox") ? "0" : "-1";
+  var brand = ds4Windows ? "1" : "-1";
   System.IO.File.WriteAllText(cfgDir + "\\Engine.ini",
     "[/Script/Engine.UserInterfaceSettings]\r\n" +
     "UIScaleRule=ScaleToFit\r\n" +
@@ -140,11 +162,6 @@ Game.Play = function () {
     "dg.Glyphs.BrandOverride=" + brand + "\r\n");
 
   // --- Replace the instance's Paks folder (full of file symlinks) with a junction to the real one ---
-  // Progress goes to "handlers\Dumpster Gang\handler-playerN.log" (Context.Log does not reach debug-log.txt).
-  var dgLogPath = Game.Folder + "\\handler-player" + (Context.PlayerID + 1) + ".log";
-  System.IO.File.WriteAllText(dgLogPath, "");
-  var dgLog = function (msg) { System.IO.File.AppendAllText(dgLogPath, new Date().toISOString() + " " + msg + "\r\n"); };
-
   var PAK_PROBE = "\\RaccoonGame-Windows.pak"; // a file every working Paks folder contains
   var instPaks = System.IO.Path.GetFullPath(
     Context.GetFolder(Nucleus.Folder.InstancedGameFolder) + "\\RaccoonGame\\Content\\Paks");
@@ -201,7 +218,6 @@ Game.Play = function () {
     // runs without admin rights, so a directory symlink is not possible. A junction needs no admin rights:
     // run mklink /J through Context.StartProcess (needs the full cmd.exe path; it does not wait), then wait
     // up to 15 s for the junction to appear. mklink's output goes to a log file in the handler folder.
-    var cmdExe = System.Environment.GetEnvironmentVariable("ComSpec");
     var mkLog = Game.Folder + "\\junction-player" + (Context.PlayerID + 1) + ".log";
     var started = Context.StartProcess(cmdExe,
       '/c mklink /J "' + instPaks + '" "' + realPaks + '" > "' + mkLog + '" 2>&1', false);

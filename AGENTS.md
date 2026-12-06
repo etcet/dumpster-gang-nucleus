@@ -1,8 +1,9 @@
 # Dumpster Gang: Nucleus Co-op handler
 
-Notes for agents working on this handler. Status (2026-12-05): **working** with the release DLLs of both
-emulators. The MSVC-built EOSR from the submodule passed an in-game sign-in, host and session-search test, but a full Nucleus host-and-join with it is not done yet. Two players on one PC with two DS4s. The user reported that play "seems to work well". Online host
-and join, menus, PlayStation button prompts and per-player audio were each checked.
+Notes for agents working on this handler. Status (2026-12-05): **working** in Nucleus with both emulators
+built from source (EOSR and gbe_fork, MSVC). Two players on one PC with two DS4s: host and join, a mission,
+menus, PlayStation button prompts and per-player audio were each checked. A DS4 that dropped out mid-game
+reconnected and kept working.
 
 ## Repo layout
 
@@ -11,9 +12,8 @@ and join, menus, PlayStation button prompts and per-player audio were each check
 | `handler/Dumpster Gang.js` | The handler. Its header comments explain each workaround. |
 | `handler/Dumpster Gang/` | Optional extra static files for the handler folder (none yet). DLLs are never committed. |
 | `external/eos-reimagined` | Git submodule: EOS-Reimagined Epic emulator (GPL-3.0), built from source. Pinned to `v0.1.0-alpha.1`. |
-| `deps/gbe_fork.json` | Pinned gbe_fork Steam emulator release: URL, archive and DLL SHA-256. `tools/fetch-gbe.ps1` provides the DLL. Defender quarantines the release archive (it did twice), so on a new clone pass a DLL you already have: `tools/build.ps1 -GbeFrom <steam_api64.dll>`. Only the pinned hash is accepted. Never change Defender settings to get around this. |
-| `third_party/gbe_fork/LICENSE` | gbe_fork's LGPL-3.0, shipped with the DLL. |
-| `tools/build.ps1` | Builds EOS-Reimagined (MSVC, static runtime) and runs its tests, fetches gbe_fork, then stages everything in `build/stage`, laid out like Nucleus' `handlers` folder, with `BUILD-INFO.txt`. `-SkipEosr` reuses the last EOSR build; `-SkipTests` skips its tests. |
+| `external/gbe_fork` | Git submodule: gbe_fork Steam emulator (LGPL-3.0), built from source. Pinned to `release-2026_09_27`. Only its `api_regular` x64 project is built. |
+| `tools/build.ps1` | Builds both emulators, runs EOSR's tests, then stages everything in `build/stage`, laid out like Nucleus' `handlers` folder, with `BUILD-INFO.txt` and all licenses. `-HandlerOnly` reuses both emulator builds; `-SkipEosr`, `-SkipGbe` reuse one; `-SkipTests` skips EOSR's tests; `-RebuildGbeDeps` forces gbe_fork's libraries to rebuild. |
 | `tools/deploy.ps1` | Mirrors `build/stage` into `D:\nucleus\handlers` (keeps `*.log`). |
 | `tools/package.ps1` | Zips `build/stage` into `dist/DumpsterGang-Nucleus-<VERSION>.zip`. |
 | `dev/` | Jint test host (see "Testing without Nucleus"). |
@@ -21,7 +21,16 @@ and join, menus, PlayStation button prompts and per-player audio were each check
 
 `build/`, `dist/`, `dev/bin/` and `*.log` are ignored.
 
-Workflow: edit `handler/`, run `tools/build.ps1 -SkipEosr`, then `dev/test-handler.ps1`, then `tools/deploy.ps1`, then test in Nucleus.
+Workflow: edit `handler/`, run `tools/build.ps1 -HandlerOnly`, then `dev/test-handler.ps1`, then `tools/deploy.ps1`, then test in Nucleus.
+
+**gbe_fork build notes:**
+- Its build tools (premake, CMake, 7-Zip) and library sources live in nested submodules that point at branches of gbe_fork's own repo. `build.ps1` initializes only the four Windows ones (`third-party/{common,deps,build}/win`, `third-party/deps/common`), so don't clone with `--recurse-submodules`: that also pulls the Linux branches.
+- Its scripts need LF line endings: `build.ps1` checks out with `core.autocrlf=false` and sets that in each of those repos.
+- Step 1, slow, only when the library sources change (`build/gbe-deps.stamp`): `premake5-deps.lua` builds curl, protobuf, mbedtls, zlib, etc. into `external/gbe_fork/build/deps`.
+- Step 2: `premake5.lua` generates `gbe.sln`, then MSBuild builds `api_regular`, which outputs `external/gbe_fork/build/win/vs2022/release/regular/x64/steam_api64.dll`.
+- The libraries are linked statically, so `gbe_fork-CREDITS.md` (their licenses) ships with the DLL.
+- Microsoft Defender quarantined gbe_fork's prebuilt release archive twice, which is one reason for building from source. If Defender flags a build output, tell the user. Never change Defender settings.
+- The previously used prebuilt DLL (release-2026_09_27, `release/regular/x64`) had SHA-256 `70d9826a…5445ea9`. Ours won't match byte-for-byte (different build machine, no fake signature).
 
 ## Environment
 
@@ -43,7 +52,7 @@ Workflow: edit `handler/`, run `tools/build.ps1 -SkipEosr`, then `dev/test-handl
 1. Sets start arguments `-windowed -ResX -ResY -nosplash` and edits the player's `GameUserSettings.ini` (windowed mode, instance size).
 2. Writes the player's `Engine.ini`:
    - `UIScaleRule=ScaleToFit`, so the menus aren't cropped in tall side-by-side windows.
-   - `dg.Glyphs.BrandOverride`, from the Nucleus option "Button prompts": Automatic is -1 (the default), PlayStation is 1, Xbox is 0.
+   - `dg.Glyphs.BrandOverride`: 1 (PlayStation) while DS4Windows runs, else -1 (the game's own detection, which sees DS4Windows pads as Xbox). It checks with `tasklist` through cmd; the result is in `tasklist-playerN.log`.
 3. Replaces the instance's `RaccoonGame\Content\Paks` folder of file symlinks with a **junction** to the real Paks folder.
    - It only deletes entries that carry the reparse-point flag.
    - It verifies the junction afterwards and throws a clear error if it doesn't work.
@@ -61,7 +70,7 @@ The real game files are never modified. Both DLLs are listed in `FileSymlinkExcl
 - `Context.StartProcess(path, args, asAdmin)` checks `File.Exists(path)`, uses ShellExecute and doesn't wait.
   - Pass the full `cmd.exe` path: `System.Environment.GetEnvironmentVariable("ComSpec")`.
   - Poll for the result.
-- `Game.AddOption(title, desc, key, [choices])` adds a choice to the options screen; the first choice is the default. Read it back with `Context.Options[key]`.
+- `Game.AddOption(title, desc, key, [choices])` adds a choice to the options screen; the first choice is the default. Read it back with `Context.Options[key]`. Any option adds a second setup page, so this handler has none: the whole setup is one page.
 - `Game.Folder` is `handlers\<handler name>`: the handler reads its DLLs from there and writes its logs there.
 
 **Jint (handler engine):**
@@ -79,7 +88,9 @@ The real game files are never modified. Both DLLs are listed in `FileSymlinkExcl
   - Crash reports go to `Saved\Crashes`.
   - For crashes that escape UE, check Windows Event Log → Application, event 1000.
 - Joining: Start Game > Play With Friends > Host on player 1. On player 2: Play With Friends > Join > Friends Playing Now.
+- Start-up timing (2026-12-05, `PauseBetweenStarts = 5`, was 15): P1 window at ~8 s after Play, P2 starts at ~19 s, both placed at ~51 s (about 60 s with 15). Nucleus places each window when the next one opens (`ResetWindows`); the last window is placed only ~30 s after it appears, while the game loads. EOS-Reimagined claims profile slots with lock files, so starts close together are safe.
 - A window in gameplay captures the mouse. Press Esc there to free it (controllers are unaffected).
+  - With two windows (fake focus) both clip and re-centre the real cursor, so it sticks mid-screen and jiggles. The handler turns on ProtoInput's SetCursorPos, GetCursorPos and ClipCursor hooks against this. Confirmed 2026-12-05: the cursor stays hidden and free, and appears only when the mouse is moved.
 
 **EOS-Reimagined:**
 - Each window's emulated Epic profile lives in `%LOCALAPPDATA%\eos-reimagined` (one profile slot per running copy). `EOSR_DATA_DIR` overrides the folder.
@@ -100,7 +111,9 @@ The real game files are never modified. Both DLLs are listed in `FileSymlinkExcl
   - Revisit if EOSR changes that check, e.g. if real EOS turns out to allow it. Then a "Real Steam" option could drop gbe_fork.
   - Caution: real-Steam test copies write to the user's real `SaveGames\<SteamID>` folder, and Steam Cloud uploads it. That test added `FurnitureData_i.sav` and `LobbyItems_i.sav` (left in place, already synced).
 
-## Changing EOS-Reimagined
+## Changing an emulator (EOS-Reimagined or gbe_fork)
+
+The same applies to `external/gbe_fork` (upstream `Detanup01/gbe_fork`, default branch `dev`). Below, EOS-Reimagined is the example.
 
 - Work in `external/eos-reimagined` on a branch; `origin` should be the user's fork (`etcet/EOS-Reimagined`) and `upstream` the original. Push the branch to the fork and open the PR against upstream with `gh pr create --repo anishgoyal1108/EOS-Reimagined`.
 - To ship a patched build before upstream merges it, commit the new submodule commit in this repo. It must be pushed to the fork, or clones can't fetch it.
@@ -112,13 +125,14 @@ The real game files are never modified. Both DLLs are listed in `FileSymlinkExcl
   - Run `tools/build.ps1 -SkipEosr`, then `dev/test-handler.ps1`. It builds the host the first time and runs `Game.Play()` against a fake instance in `%TEMP%`.
   - It checks the junction, both DLLs, `configs.user.ini` and `Engine.ini`, then cleans up.
   - Paks scenarios (`-Scenario`): `missing` (default), `junction`, `plain` (non-link files, which must never be deleted), and `links` (real symlinks; needs admin rights or Developer Mode).
-  - `-ButtonPrompts Automatic|PlayStation|Xbox` sets the option. `-Probe "<js>", ...` evaluates expressions instead, to check what Jint allows. `-Keep` leaves the fake instance for inspection.
+  - `-Probe "<js>", ...` evaluates expressions instead, to check what Jint allows. `-Keep` leaves the fake instance for inspection.
   - `Context` is a stub, so add any new `Context` member the handler starts using to `dev/JintHost.cs`.
 - **Real launches:**
   - Build test copies: copy the game files except Paks, junction Paks, then add the gbe DLL and `steam_settings` and the EOS-Reimagined DLL.
   - Give each copy its own `EOSR_DATA_DIR` folder.
   - These copies share your real `%LOCALAPPDATA%\RaccoonGame`. Back up `Saved\Config` first, and afterwards delete the test Steam ID save folders.
   - Clicking the windows with computer control needs access granted for the copy's exe path and for `nvidia overlay.exe`.
+  - In a Nucleus session, grant `D:\nucleus\content\DumpsterGang\Instance{n}\RaccoonGame\Binaries\Win64\RaccoonGame-Win64-Shipping.exe` *before* the first screenshot: a screenshot minimizes windows of apps not granted.
 - **Safety:**
   - Remove a junction with `[IO.Directory]::Delete(path, $false)` *before* any recursive delete.
   - Never modify files under the Steam install.
@@ -126,7 +140,7 @@ The real game files are never modified. Both DLLs are listed in `FileSymlinkExcl
 ## Publishing
 
 - Bump `VERSION`, commit, run `tools/build.ps1` (with tests) and `tools/package.ps1`. The packager warns if the build came from uncommitted changes.
-- GPL: the zip ships the EOSR DLL, so its exact source must stay available. BUILD-INFO.txt names the fork and commit, so keep that commit pushed to the fork.
+- (L)GPL: the zip ships both emulator DLLs, so their exact sources must stay available. BUILD-INFO.txt names each repo and commit, so keep those commits pushed to the submodules' remotes (the user's forks once they exist).
 - Before attaching a new zip to a release, scan both DLLs on VirusTotal.
 
 ## Open items

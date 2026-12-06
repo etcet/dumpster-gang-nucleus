@@ -7,7 +7,6 @@
 //   Without them, the handler is loaded and Game.Play() is run once.
 // Environment variables:
 //   NUCLEUS_DIR        Nucleus folder (default D:\nucleus); Jint.dll and Nucleus.Gaming.dll are loaded from it.
-//   DG_OPTION_PROMPTS  value for Context.Options["ButtonPrompts"] (unset = no choice made).
 // Game.Folder is the handler's own folder: "<folder of handler.js>\<handler file name without .js>".
 // Context is a stub with what this handler uses; StartProcess calls Nucleus' real GenericContext.StartProcess.
 // Build with build.ps1.
@@ -31,7 +30,6 @@ public class StubContext
     public string Nickname { get { return "Player1"; } }
     public string EpicLang { get { return "en"; } }
     public string StartArguments { get; set; }
-    public Dictionary<string, object> Options = new Dictionary<string, object>();
     public string GetFolder(object folder) { return Inst; }
     public bool StartProcess(string path, string args, bool asAdmin)
     {
@@ -82,8 +80,6 @@ public static class Program
             RealStart = gc.GetMethod("StartProcess"),
             Inst = args[1], Env = args[2], Root = args[3]
         };
-        string opt = Environment.GetEnvironmentVariable("DG_OPTION_PROMPTS");
-        if (!string.IsNullOrEmpty(opt)) ctx.Options["ButtonPrompts"] = opt;
 
         string handler = Path.GetFullPath(args[0]);
         string handlerFolder = Path.Combine(Path.GetDirectoryName(handler), Path.GetFileNameWithoutExtension(handler));

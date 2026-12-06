@@ -1,3 +1,6 @@
 [submodule "external/eos-reimagined"]
 	path = external/eos-reimagined
 	url = https://github.com/anishgoyal1108/EOS-Reimagined.git
+[submodule "external/gbe_fork"]
+	path = external/gbe_fork
+	url = https://github.com/Detanup01/gbe_fork.git

@@ -1,6 +1,5 @@
 param(
   [ValidateSet("links", "missing", "junction", "plain")][string]$Scenario = "missing",
-  [string]$ButtonPrompts = "",            # value for the "Button prompts" option; empty = no choice made
   [string[]]$Probe,                       # Jint expressions to evaluate instead of running the handler
   [string]$GameRoot = "C:\Program Files (x86)\Steam\steamapps\common\Dumpster Gang",
   [string]$NucleusDir = "D:\nucleus",
@@ -48,12 +47,10 @@ switch ($Scenario) {
   "junction" { cmd /c mklink /J "$pk" "$realPaks" | Out-Null }
   "missing"  { }
 }
-"== scenario: $Scenario  | button prompts option: '$ButtonPrompts'"
+"== scenario: $Scenario"
 
-$env:DG_OPTION_PROMPTS = $ButtonPrompts
 & $hostExe $handler $inst "$work\env\" "$GameRoot\RaccoonGame\Binaries\Win64" @($Probe | Where-Object { $_ })
 $code = $LASTEXITCODE
-$env:DG_OPTION_PROMPTS = $null
 
 if (-not $Probe) {
   "== results"
