@@ -3,6 +3,8 @@
 Play [Dumpster Gang](https://store.steampowered.com/app/2870790/) split-screen on one PC with
 [Nucleus Co-op](https://github.com/SplitScreen-Me/splitscreenme-nucleus): up to 4 players, one controller each.
 
+![Two players side by side in Dumpster Gang's camp, player 1 hosting](docs/screenshot.jpg)
+
 The game's co-op is online-only. This handler gives each game window its own emulated Steam account
 ([gbe_fork](https://github.com/Detanup01/gbe_fork)) and its own emulated Epic Online Services account
 ([EOS-Reimagined](https://github.com/anishgoyal1108/EOS-Reimagined)), so the windows find each other on your PC.
