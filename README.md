@@ -20,8 +20,8 @@ EOS-Reimagined is an **alpha**: expect rough edges.
 
 - Assign one controller per player, choose a layout, and press Play.
 - Player 1: Start Game > Play With Friends > Host.
-- Player 2: Start Game > Play With Friends > Join, then pick player 1 under Friends Playing Now.
-- DualShock/DualSense pads: use DS4Windows (Xbox 360 emulation) with HidHide hiding the real pads. While
+- Everyone else: Start Game > Play With Friends > Join, then pick player 1 under Friends Playing Now.
+- DualShock/DualSense pads: use DS4Windows with "Hide DS4 Controller" turned on (it uses HidHide). While
   DS4Windows runs, the game shows PlayStation button prompts.
 - Separate audio per player: use Nucleus' per-player audio device setting.
 
