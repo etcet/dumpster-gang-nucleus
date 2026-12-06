@@ -34,8 +34,9 @@ Your normal Steam saves are not touched: each Nucleus player has its own profile
 Nucleus comes with its own Steam and Epic emulators, but neither works with this game, so the handler ships
 newer ones:
 
-- **Steam:** Nucleus' built-in Goldberg is too old for the game's Steam library (Steamworks 1.64), and the game
-  crashes at startup. gbe_fork is the maintained successor of Goldberg.
+- **Steam:** Nucleus' built-in Goldberg is too old for the game's Steam library (Steamworks 1.64). It lacks the
+  two startup functions the game calls, so the game crashes at launch, and 4 of the 22 Steam interface versions
+  the game uses. gbe_fork, the maintained successor of Goldberg, has all of them.
 - **Epic:** multiplayer runs on Epic Online Services, even in the Steam version. Hosting a game needs an Epic
   sign-in, and Epic's real servers refuse emulated Steam accounts. Nucleus' bundled Epic emulator (Nemirtingas,
   2022) implements the Epic SDK up to version 1.15, but the game uses 1.19 and needs 13 functions Nemirtingas
