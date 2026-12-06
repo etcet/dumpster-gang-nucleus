@@ -10,7 +10,7 @@ EOS-Reimagined is an **alpha**: expect rough edges.
 
 ## Install
 
-1. Download `DumpsterGang-Nucleus-<version>.zip` from Releases.
+1. Download `DumpsterGang-Nucleus-<version>.zip` from [Releases](https://github.com/etcet/dumpster-gang-nucleus/releases).
 2. Extract it into Nucleus' `handlers` folder, so that `handlers\Dumpster Gang.js` and `handlers\Dumpster Gang\` exist.
 3. In Nucleus, add the game (Auto-Search, or Add Game and pick `RaccoonGame-Win64-Shipping.exe` from
    `Dumpster Gang\RaccoonGame\Binaries\Win64`).
@@ -32,7 +32,7 @@ Your normal Steam saves are not touched: each Nucleus player has its own profile
 Needs Windows, Git, Visual Studio 2022 (or Build Tools) with "Desktop development with C++", and PowerShell.
 
 ```powershell
-git clone <this repo>
+git clone https://github.com/etcet/dumpster-gang-nucleus.git
 cd dumpster-gang-nucleus
 .\tools\build.ps1      # fetches the submodules it needs, builds both emulators, stages build\stage
 .\tools\deploy.ps1     # copies the build into D:\nucleus\handlers (-NucleusDir to change)

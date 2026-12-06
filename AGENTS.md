@@ -142,6 +142,7 @@ The same applies to `external/gbe_fork` (upstream `Detanup01/gbe_fork`, default 
 - Bump `VERSION`, commit, run `tools/build.ps1` (with tests) and `tools/package.ps1`. The packager warns if the build came from uncommitted changes.
 - (L)GPL: the zip ships both emulator DLLs, so their exact sources must stay available. BUILD-INFO.txt names each repo and commit, so keep those commits pushed to the submodules' remotes (the user's forks once they exist).
 - Before attaching a new zip to a release, scan both DLLs on VirusTotal.
+  - 2026-12-05: both current builds scanned, 0 detections from 69 engines each (4 engines could not process them). EOSR `b67eb091…82bee5`, gbe_fork `bc38edc9…5c7660ca`. Release with `build.ps1 -HandlerOnly` to ship these exact files; a rebuild changes the hashes and needs a new scan.
 
 ## Open items
 
