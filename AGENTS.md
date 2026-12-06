@@ -98,7 +98,7 @@ The real game files are never modified. Both DLLs are listed in `FileSymlinkExcl
 
 ## Dead ends (don't retry without a new reason)
 
-- **Nucleus's built-in Goldberg** (`Game.UseGoldberg`): it lacks `SteamInternal_SteamAPI_Init` and `SteamInternal_GameServer_Init_V2`, so the game crashes with 0xC06D007F. Still true in Nucleus 2.4.2: its `utilsGoldbergEmu` DLLs (2025, from its Goldberg updater) export neither function.
+- **Nucleus's built-in Goldberg** (`Game.UseGoldberg`): it lacks `SteamInternal_SteamAPI_Init` and `SteamInternal_GameServer_Init_V2`, so the game crashes with 0xC06D007F. Still true in Nucleus 2.4.2: its `utils\GoldbergEmu` DLLs (2025, from its Goldberg updater) export neither function.
 - **Nucleus's bundled Nemirtingas Epic emulator** (v0.12.0, 2022; still the bundled build in Nucleus 2.4.2, whose release notes never mention it):
   - Without a config it crashes inside the emulator (0xC0000409).
   - With a config the game starts, but Epic's online system fails and the game falls back to `oss=NULL`.
